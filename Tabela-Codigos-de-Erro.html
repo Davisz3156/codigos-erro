@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081E38">
+<title>Códigos de Erro por Marca — Manual Inverter</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#F4F6F9;color:#0F172A}
+header{background:#081E38;color:#fff;padding:18px 16px 14px;position:sticky;top:0;z-index:5}
+h1{font-size:18px;margin:0 0 2px}header p{margin:0 0 10px;font-size:12px;color:#CBD5E1}
+#q{width:100%;padding:13px 14px;border-radius:12px;border:0;font-size:16px;outline:none}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.chip{flex:0 0 auto;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600}
+.chip.on{background:#E67E22;border-color:#E67E22}
+main{max-width:640px;margin:0 auto;padding:12px}
+.marca{font-size:12px;font-weight:800;color:#64748B;text-transform:uppercase;letter-spacing:.06em;margin:18px 4px 8px}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(8,30,56,.08);border-left:5px solid #E67E22}
+.code{font-size:20px;font-weight:900;color:#081E38}.brand{font-size:11px;color:#64748B;font-weight:700}
+.m{margin:6px 0 8px;font-size:14.5px;line-height:1.4}
+.v{margin:0;padding-left:20px;font-size:13.5px;line-height:1.5;color:#1E293B}
+.vt{font-size:11px;font-weight:800;color:#18A957;text-transform:uppercase;margin-bottom:2px}
+.n{margin-top:8px;font-size:12.5px;background:#FFF7ED;color:#9A3412;border-radius:8px;padding:7px 9px}
+.empty{text-align:center;color:#64748B;padding:40px 10px;font-size:14px}
+.aviso{font-size:12px;color:#64748B;background:#fff;border-radius:12px;padding:12px;margin:14px 0;line-height:1.5}
+.btn{display:block;width:100%;margin:6px 0 30px;padding:12px;border-radius:12px;border:2px solid #081E38;background:#fff;color:#081E38;font-weight:800;font-size:14px}
+@media print{header{position:static;background:#fff;color:#000}#q,.chips,.btn{display:none}body{background:#fff}.card{box-shadow:none;border:1px solid #ccc;border-left:4px solid #E67E22;break-inside:avoid;padding:8px;margin-bottom:6px}.m{font-size:12px}.v{font-size:11px}.code{font-size:15px}header p{color:#333}}
+</style></head><body>
+<header>
+<h1>Códigos de Erro por Marca</h1>
+<p>Manual Inverter • digite o código ou a marca</p>
+<input id="q" type="search" placeholder="Ex.: CH05, E101, EL01, E6..." autocomplete="off">
+<div class="chips" id="chips"></div>
+</header>
+<main>
+<div id="list"></div>
+<div class="aviso"><strong>Importante:</strong> o mesmo código pode mudar de significado conforme a linha e o modelo. Confira o modelo na etiqueta do aparelho e, em caso de dúvida, o manual do fabricante. O código aponta por onde começar a investigar: não condene placa nem compressor só pelo código.</div>
+<button class="btn" onclick="window.print()">Imprimir / salvar em PDF (A4)</button>
+</main>
+<script>
+// m: significado | v: o que verificar primeiro (na ordem) | n: observação
+const MARCAS = {
+  "LG": [
+    {c:"CH01", m:"Sensor de temperatura ambiente (termistor) da evaporadora com defeito ou desconectado.", v:["Conector do sensor bem encaixado na placa","Medir a resistência do sensor e comparar com a tabela do modelo","Só depois suspeitar da placa"]},
+    {c:"CH02", m:"Sensor da tubulação da evaporadora (termistor) com defeito ou desconectado.", v:["Conector e fiação do sensor","Resistência do sensor x tabela","Sensor bem fixado no tubo"]},
+    {c:"CH05 / E0 / CH53", m:"Falha de comunicação entre evaporadora e condensadora.", v:["Tensão chegando na condensadora","Cabo de interligação: continuidade, emendas e ordem dos fios nos bornes","Fusível da placa externa","Placas só depois de tudo acima"], n:"Se apareceu logo após instalação ou troca de lugar, comece pela ligação feita pelo instalador."},
+    {c:"CH06", m:"Sensor (termistor) da unidade com defeito ou fora da faixa.", v:["Conector do sensor","Resistência x tabela do modelo"]},
+    {c:"CH10 / E6", m:"Problema no ventilador da evaporadora (motor ou travamento).", v:["Turbina girando livre, sem sujeira ou objeto travando","Conector do motor na placa","Motor do ventilador"]},
+    {c:"CH32 / CH33 / CH36 / CH38 / F4", m:"Falta de gás ou problema ligado ao compressor/refrigerante. CH38/F4 indica baixa carga de refrigerante.", v:["Pressões de trabalho","Procurar vazamento (porcas, flanges, solda)","Válvulas de serviço totalmente abertas","Só recarregar depois de achar e corrigir o vazamento"]},
+    {c:"CH61 / P4 / P6", m:"Superaquecimento da condensadora (variação conforme o modelo).", v:["Condensadora limpa e com espaço para ventilar","Ventilador externo funcionando","Ar quente não voltando para a própria condensadora"]},
+    {c:"CH66", m:"Inverter: problema de comunicação ou de conexão da tubulação entre as unidades.", v:["Tubulação ligada no par certo (multi-split)","Cabo de interligação","Válvulas abertas"]},
+    {c:"CH67 / EF", m:"Problema no ventilador da condensadora.", v:["Hélice livre, sem sujeira ou gelo","Conector do motor","Motor do ventilador externo"]}
+  ],
+  "Samsung": [
+    {c:"CF", m:"Lembrete de limpeza do filtro. Não é defeito.", v:["Limpar o filtro","Zerar o aviso conforme o manual"]},
+    {c:"dF", m:"Degelo em modo aquecimento. Funcionamento normal.", v:["Aguardar alguns minutos"]},
+    {c:"E101 / E102", m:"Falha de comunicação entre evaporadora e condensadora.", v:["Fusível dos bornes de ligação","Cabo de interligação de ponta a ponta","Filtro de ruído (noise filter) da placa","Placas só depois"]},
+    {c:"E121", m:"Sensor de temperatura ambiente da evaporadora aberto ou em curto.", v:["Conector do sensor","Resistência x tabela"]},
+    {c:"E122", m:"Sensor da serpentina da evaporadora aberto ou em curto.", v:["Conector do sensor","Resistência x tabela","Sensor fixado no tubo"]},
+    {c:"E154 / C154", m:"Erro no ventilador da evaporadora (motor em proteção).", v:["Desligar, aguardar e religar","Turbina livre","Conector e motor do ventilador"]},
+    {c:"E416", m:"Superaquecimento na descarga do compressor.", v:["Carga de gás (falta de gás é causa comum)","Condensadora limpa e ventilada","Sensor de descarga"]},
+    {c:"E458", m:"Erro no ventilador da condensadora.", v:["Hélice livre","Conector do motor","Motor do ventilador externo"]},
+    {c:"E461", m:"Falha na partida do compressor.", v:["Tensão de alimentação","Conexões do compressor","Enrolamentos do compressor","Placa inverter por último"]},
+    {c:"E462", m:"Sobrecorrente (PFC / I-trip).", v:["Tensão da rede e disjuntor","Condensadora limpa","Carga de gás"]},
+    {c:"E464", m:"Sobrecorrente no módulo IPM.", v:["Condensadora limpa e ventilada","Compressor (isolamento e enrolamentos)","Placa inverter"]},
+    {c:"E465", m:"Limite de tensão/corrente do compressor.", v:["Tensão da rede","Condições de carga (sujeira, gás)","Compressor"]},
+    {c:"E500", m:"Superaquecimento do módulo IPM.", v:["Ventilação da condensadora","Pasta térmica e dissipador da placa","Ventilador externo"]},
+    {c:"E554", m:"Vazamento de gás detectado / refrigerante insuficiente.", v:["Procurar vazamento","Válvula de expansão (EEV) abrindo","Tubulação amassada ou dobrada"]},
+    {c:"E556", m:"Capacidade da evaporadora e da condensadora não combinam.", v:["Conferir os modelos das duas unidades na etiqueta"]}
+  ],
+  "Springer Midea (convencional: Liva / Springer)": [
+    {c:"E1", m:"Erro de memória EEPROM da placa.", v:["Desligar 5 minutos e religar","Persistindo: placa da evaporadora"]},
+    {c:"E2", m:"Erro de sinal de tensão (detecção de cruzamento de zero).", v:["Tensão da rede estável","Placa da evaporadora"]},
+    {c:"E3", m:"Ventilador da evaporadora fora de controle.", v:["Turbina livre","Conector do motor","Motor do ventilador"]},
+    {c:"E5", m:"Sensor de temperatura ambiente (T1) aberto ou em curto.", v:["Conector","Resistência x tabela"]},
+    {c:"E6", m:"Sensor da serpentina da evaporadora (T2) aberto ou em curto.", v:["Conector","Resistência x tabela"]},
+    {c:"EC", m:"Detecção de fuga de refrigerante.", v:["Procurar vazamento","Pressões de trabalho","Sensor T2 bem fixado (leitura errada também gera EC)"]}
+  ],
+  "Springer Midea (Inverter All Easy)": [
+    {c:"EH00 / EH0A", m:"Erro de EEPROM da unidade interna.", v:["Desligar e religar","Placa interna"]},
+    {c:"EL01", m:"Falha de comunicação entre unidade interna e externa.", v:["Tensão na condensadora","Cabo de interligação e bornes","Fusível da placa externa","Placas por último"]},
+    {c:"EH02", m:"Erro de sinal de tensão.", v:["Rede elétrica","Placa interna"]},
+    {c:"EH03", m:"Ventilador da evaporadora fora de controle.", v:["Turbina livre","Conector e motor"]},
+    {c:"EH0b", m:"Falha de comunicação entre o display e a placa interna.", v:["Cabo do display","Display","Placa interna"]},
+    {c:"EH60", m:"Sensor de temperatura ambiente (T1) aberto ou em curto.", v:["Conector","Resistência x tabela"]},
+    {c:"EH61", m:"Sensor da serpentina da evaporadora (T2) aberto ou em curto.", v:["Conector","Resistência x tabela"]},
+    {c:"EL0c", m:"Detecção de fuga de refrigerante.", v:["Procurar vazamento","Pressões"]},
+    {c:"Ec07", m:"Ventilador da condensadora fora de controle.", v:["Hélice livre","Conector e motor externo"]},
+    {c:"Ec51", m:"Erro de EEPROM da unidade externa.", v:["Desligar e religar","Placa externa"]},
+    {c:"Ec52", m:"Sensor da serpentina da condensadora (T3) aberto ou em curto.", v:["Conector","Resistência x tabela"]},
+    {c:"Ec53", m:"Sensor de temperatura externa (T4) aberto ou em curto.", v:["Conector","Resistência x tabela"]},
+    {c:"Ec54", m:"Sensor de descarga do compressor (TP) aberto ou em curto.", v:["Conector","Resistência x tabela"]},
+    {c:"PC00", m:"Proteção de alta corrente no módulo inverter (IGBT/IPM).", v:["Condensadora limpa","Compressor","Placa inverter"]},
+    {c:"PC01", m:"Proteção contra alta ou baixa tensão.", v:["Tensão da rede","Disjuntor e cabos de alimentação"]},
+    {c:"PC02", m:"Proteção por alta temperatura (compressor, IPM) ou alta pressão.", v:["Condensadora limpa e ventilada","Carga de gás","Ventilador externo"]},
+    {c:"PC03", m:"Proteção contra baixa pressão.", v:["Carga de gás e vazamento","Válvulas de serviço abertas"]},
+    {c:"PC04", m:"Erro na placa inverter do compressor.", v:["Conexões do compressor","Enrolamentos","Placa inverter"]},
+    {c:"PC08", m:"Proteção contra sobrecorrente.", v:["Tensão da rede","Condensadora limpa","Compressor"]},
+    {c:"PC40", m:"Erro de comunicação entre a placa externa e a interna.", v:["Cabos internos da condensadora","Placas"]}
+  ],
+  "Gree": [
+    {c:"E1", m:"Proteção de alta pressão.", v:["Condensadora limpa e ventilada","Ventilador externo","Excesso de gás"]},
+    {c:"E2", m:"Proteção anticongelamento da evaporadora.", v:["Filtro e serpentina limpos","Ventilador interno","Carga de gás"]},
+    {c:"E3", m:"Proteção de baixa pressão / falta de refrigerante.", v:["Procurar vazamento","Pressões","Válvulas abertas"]},
+    {c:"E4", m:"Alta temperatura na descarga do compressor.", v:["Carga de gás","Condensadora limpa","Sensor de descarga"]},
+    {c:"E5", m:"Proteção de sobrecorrente.", v:["Tensão da rede","Condensadora limpa","Compressor"]},
+    {c:"E6", m:"Falha de comunicação entre evaporadora e condensadora.", v:["Tensão na condensadora","Cabo de interligação e bornes","Fusível da placa externa","Placas por último"]},
+    {c:"E8", m:"Proteção de alta temperatura.", v:["Ventilação das unidades","Ventilador externo"]},
+    {c:"EE", m:"Erro de EEPROM.", v:["Desligar e religar","Placa"]},
+    {c:"F0", m:"Recolhimento de gás / falta de refrigerante ou obstrução.", v:["Carga de gás","Vazamento","Obstrução na tubulação"]},
+    {c:"F1", m:"Sensor de temperatura ambiente interno aberto ou em curto.", v:["Conector","Resistência x tabela"]},
+    {c:"F2", m:"Sensor da serpentina da evaporadora aberto ou em curto.", v:["Conector","Resistência x tabela"]},
+    {c:"F3", m:"Sensor de temperatura ambiente externo aberto ou em curto.", v:["Conector","Resistência x tabela"]},
+    {c:"F4", m:"Sensor de descarga aberto ou em curto.", v:["Conector","Resistência x tabela"]},
+    {c:"H3", m:"Proteção de sobrecarga do compressor.", v:["Ventilação da condensadora","Carga de gás","Compressor"]},
+    {c:"H5", m:"Alta temperatura no módulo IPM.", v:["Ventilação da condensadora","Dissipador da placa","Ventilador externo"]},
+    {c:"H6", m:"Falha no ventilador da evaporadora.", v:["Turbina livre","Conector e motor"]},
+    {c:"C5", m:"Falha do jumper da placa interna.", v:["Jumper encaixado (ou transferido da placa antiga, após troca)"]}
+  ]
+};
+
+const chips=document.getElementById('chips'),list=document.getElementById('list'),q=document.getElementById('q');
+let marca='Todas';
+const nomes=['Todas',...Object.keys(MARCAS)];
+const curto=n=>n.replace('Springer Midea (convencional: Liva / Springer)','Midea convencional').replace('Springer Midea (Inverter All Easy)','Midea All Easy');
+nomes.forEach(n=>{const b=document.createElement('button');b.className='chip'+(n==='Todas'?' on':'');b.textContent=curto(n);b.onclick=()=>{marca=n;[...chips.children].forEach(c=>c.classList.toggle('on',c===b));render()};chips.appendChild(b)});
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'');
+function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+function render(){
+  const t=norm(q.value);let html='',total=0;
+  for(const [mk,arr] of Object.entries(MARCAS)){
+    if(marca!=='Todas'&&mk!==marca)continue;
+    const f=arr.filter(x=>!t||norm(x.c).includes(t)||norm(mk).includes(t)||norm(x.m).includes(t));
+    if(!f.length)continue;total+=f.length;
+    html+='<div class="marca">'+esc(curto(mk))+'</div>';
+    for(const x of f){
+      html+='<div class="card"><div class="brand">'+esc(curto(mk))+'</div><div class="code">'+esc(x.c)+'</div><div class="m">'+esc(x.m)+'</div><div class="vt">Verifique primeiro</div><ol class="v">'+x.v.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ol>'+(x.n?'<div class="n">'+esc(x.n)+'</div>':'')+'</div>';
+    }
+  }
+  list.innerHTML=total?html:'<div class="empty">Nenhum código encontrado. Tente só o número (ex.: 05) ou outra marca.</div>';
+}
+q.addEventListener('input',render);render();
+</script></body></html>
